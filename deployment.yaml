@@ -4,7 +4,9 @@ metadata:
   name: grade-submission-api
   namespace: default
 spec:
-  replicas: 1
+  replicas: 2
+  strategy:
+    type: RollingUpdate
   selector:
     matchLabels:
       app: grade-submission-api
@@ -13,6 +15,10 @@ spec:
       labels:
         app: grade-submission-api
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       imagePullSecrets:
       - name: ghcr-secret
       containers:
@@ -20,6 +26,23 @@ spec:
         image: ghcr.io/mas7667/kubernetes_cicd:f8c5873ba528a5bd289f7b5f8de3916ecc0c0ad4
         ports:
         - containerPort: 3000
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 3
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 10
+          periodSeconds: 20
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+          readOnlyRootFilesystem: true
         resources:
           limits:
             memory: "256Mi"
